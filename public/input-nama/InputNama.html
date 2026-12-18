@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kenalan Dulu Yuk — Tentang Lian/Lily</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'aurora-violet': '#9D4EDD',
+        'aurora-pink': '#FF3D9A',
+        'aurora-cyan': '#00E5FF',
+        'aurora-lavender': '#C8A2FF',
+        'aurora-peach': '#FFB5A7',
+        'success': '#2EE59D',
+        'warning': '#FFB84D',
+        'light-primary': '#8231C2',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#9D4EDD',
+        'light-on-primary-container': '#FFFDFF',
+        'light-secondary': '#B40066',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DC1A80',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#006673',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008190',
+        'light-on-tertiary-container': '#FAFEFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF7FD',
+        'light-on-background': '#1F1A22',
+        'light-surface': '#FFF7FD',
+        'light-surface-container-low': '#FBF0FD',
+        'light-surface-container': '#F5EAF7',
+        'light-surface-container-high': '#F0E5F1',
+        'light-on-surface': '#1F1A22',
+        'light-on-surface-variant': '#4D4353',
+        'light-outline': '#7E7384',
+        'light-outline-variant': '#D0C2D5',
+        'dark-primary': '#E0B6FF',
+        'dark-on-primary': '#4C007D',
+        'dark-primary-container': '#9D4EDD',
+        'dark-on-primary-container': '#FFFDFF',
+        'dark-secondary': '#FFB0CB',
+        'dark-on-secondary': '#640036',
+        'dark-secondary-container': '#CF0176',
+        'dark-on-secondary-container': '#FFE6EC',
+        'dark-tertiary': '#00DAF3',
+        'dark-on-tertiary': '#00363D',
+        'dark-tertiary-container': '#008190',
+        'dark-on-tertiary-container': '#FAFEFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B0D1A',
+        'dark-on-background': '#F2ECF9',
+        'dark-surface': '#0B0D1A',
+        'dark-surface-container-lowest': '#080A14',
+        'dark-surface-container-low': '#121528',
+        'dark-surface-container': '#181C33',
+        'dark-surface-container-high': '#202542',
+        'dark-surface-container-highest': '#2A3052',
+        'dark-on-surface': '#F2ECF9',
+        'dark-on-surface-variant': '#B9B2CE',
+        'dark-outline': '#7B7496',
+        'dark-outline-variant': '#383D61',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '23px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+        'aurora-float': '8000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'aurora-float': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'aurora-float': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: slideUpFade 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .bg-grid-subtle {
+      background-image: linear-gradient(to right, rgba(200, 162, 255, 0.05) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-aurora-cyan/30">
+  <main class="relative min-h-[884px] w-full max-w-md mx-auto flex flex-col justify-between px-page-margin pt-gutter-xl pb-28 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Aurora & Grid Background -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-grid-subtle"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-aurora-cyan/25 blur-3xl"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute bottom-24 -left-20 w-72 h-72 rounded-full bg-aurora-violet/25 blur-3xl"></div>
+
+    <!-- Header -->
+    <header class="relative z-10 flex items-center justify-between gap-gutter-md">
+      <a href="../welcome/Welcome.html" aria-label="Kembali ke halaman awal" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container/70 backdrop-blur-md border border-dark-outline-variant text-dark-on-surface hover:border-aurora-cyan transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Kembali</span>
+      </a>
+      <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs rounded-full bg-dark-tertiary-container/35 border border-aurora-cyan/40 font-body text-label-sm text-aurora-cyan">
+        Wajib Sebelum Kuis
+      </span>
+    </header>
+
+    <!-- Main Form Card -->
+    <section class="relative z-10 my-auto py-gutter-xl flex flex-col gap-gutter-xl animate-enter">
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-aurora-cyan to-aurora-violet flex items-center justify-center shadow-lg shadow-aurora-cyan/25 mb-gutter-xs">
+          <span class="material-symbols-outlined text-headline-lg-mobile text-dark-background" aria-hidden="true">badge</span>
+        </div>
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-balance bg-gradient-to-r from-aurora-cyan via-aurora-lavender to-aurora-pink bg-clip-text text-transparent">
+          Kenalan dulu yuk!
+        </h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-dark-on-surface-variant text-pretty">
+          Isi namamu dulu supaya Lian/Lily tahu siapa yang menjawab kuis ini ✨
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-cyan/50 p-gutter-xl shadow-xl shadow-aurora-cyan/15 flex flex-col gap-gutter-lg">
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-sm w-full">
+          <span data-design-text-token="label-md" class="font-headline text-label-md text-dark-on-surface">Nama / Panggilanmu</span>
+          <input id="visitor-name-input" type="text" maxlength="32" placeholder="Contoh: Lian" aria-describedby="name-hint" class="w-full rounded-xl bg-dark-surface-container-low/80 border border-aurora-cyan/40 px-gutter-lg py-gutter-md text-body-lg text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-aurora-cyan focus:ring-2 focus:ring-aurora-cyan/40">
+          <span id="name-hint" data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">
+            Nama wajib diisi dan akan tampil di Riwayat Lian/Lily.
+          </span>
+        </label>
+
+        <a id="btn-continue-quiz" href="../kuis/KuisTentangLianLily.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" aria-disabled="true" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-gradient-to-r from-aurora-cyan via-aurora-lavender to-aurora-pink text-dark-background shadow-lg shadow-aurora-cyan/25 opacity-40 pointer-events-none active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-lg" class="font-headline text-label-lg">Lanjut Jawab</span>
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi Utama" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-30 rounded-full bg-dark-surface-container-low/85 backdrop-blur-xl border border-dark-outline-variant px-gutter-sm py-gutter-xs shadow-2xl shadow-aurora-violet/20">
+      <ul id="nav-list" class="grid grid-cols-3 items-center text-center">
+        <li>
+          <a href="../welcome/Welcome.html" class="flex flex-col items-center justify-center py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="../kuis/KuisTentangLianLily.html" aria-current="page" class="flex flex-col items-center justify-center py-gutter-xs text-aurora-cyan">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">quiz</span>
+            <span data-design-text-token="label-sm" class="font-headline text-label-sm">Kuis</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pesan-anonim/KirimPesanAnonim.html" class="flex flex-col items-center justify-center py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">mail</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Pesan</span>
+          </a>
+        </li>
+        <li data-admin-only hidden>
+          <a href="../riwayat/RiwayatInbox.html" class="flex flex-col items-center justify-center py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inbox</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Riwayat</span>
+          </a>
+        </li>
+        <li data-admin-only hidden>
+          <a href="../admin/AdminPemilik.html" class="flex flex-col items-center justify-center py-gutter-xs text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield_person</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Admin</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      let isAdmin = false;
+      try { isAdmin = localStorage.getItem('lian_role') === 'admin'; } catch (e) {}
+      if (isAdmin) {
+        const navList = document.getElementById('nav-list');
+        if (navList) { navList.classList.remove('grid-cols-3'); navList.classList.add('grid-cols-5'); }
+        document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = false; });
+      }
+
+      const input = document.getElementById('visitor-name-input');
+      const btn = document.getElementById('btn-continue-quiz');
+
+      function updateState() {
+        const val = input.value.trim();
+        const ready = val.length > 0;
+        btn.setAttribute('aria-disabled', String(!ready));
+        if (ready) {
+          btn.classList.remove('opacity-40', 'pointer-events-none');
+        } else {
+          btn.classList.add('opacity-40', 'pointer-events-none');
+        }
+      }
+
+      try {
+        const savedName = localStorage.getItem('lianlily_visitor_name');
+        if (savedName && savedName.trim()) {
+          input.value = savedName.trim();
+        }
+      } catch (e) {}
+      updateState();
+
+      input.addEventListener('input', updateState);
+
+      btn.addEventListener('click', (e) => {
+        const val = input.value.trim();
+        if (!val) {
+          e.preventDefault();
+          return;
+        }
+        try {
+          localStorage.setItem('lianlily_visitor_name', val);
+        } catch (err) {}
+      });
+    })();
+  </script>
+
+
+</body></html>
