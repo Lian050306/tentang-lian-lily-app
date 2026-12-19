@@ -1,5 +1,5 @@
 (function () {
-  if (!LL.isAdmin()) { location.replace(LL.LOGIN_PAGE); return; }
+  if (!LL.requireAdmin()) return;
 
   let anonList = [];
   let quizList = [];

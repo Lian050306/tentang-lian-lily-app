@@ -1,5 +1,5 @@
 (async function () {
-  if (!LL.isAdmin()) { location.replace(LL.LOGIN_PAGE); return; }
+  if (!LL.requireAdmin()) return;
 
   const btn = document.getElementById('btn-toggle-pin');
   const desc = document.getElementById('admin-pin-desc');

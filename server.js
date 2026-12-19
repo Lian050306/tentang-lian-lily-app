@@ -80,13 +80,35 @@ function limiter(max, windowMs, message) {
     next();
   };
 }
-const loginLimiter = limiter(8, 10 * 60 * 1000, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
+// Pembatas login: hanya sandi SALAH yang dihitung (10x per 10 menit). Login berhasil tidak dihitung.
+const loginFails = new Map();
+function loginGuard(req, res, next) {
+  const e = loginFails.get(req.ip);
+  if (e && e.reset > Date.now() && e.n >= 10) {
+    return res.status(429).json({ error: 'Terlalu banyak sandi salah. Tunggu beberapa menit atau restart server (npm start).' });
+  }
+  next();
+}
+function noteFail(ip) {
+  const now = Date.now();
+  const e = loginFails.get(ip);
+  if (!e || e.reset < now) loginFails.set(ip, { n: 1, reset: now + 10 * 60 * 1000 });
+  else e.n++;
+}
 const writeLimiter = limiter(20, 60 * 1000, 'Pelan-pelan ya, coba lagi sebentar lagi.');
 
 // ---------- Middleware ----------
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '30kb' }));
+// CORS untuk /api (supaya tetap jalan kalau halaman dibuka dari port lain, mis. Live Server)
+app.use('/api', (req, res, next) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-History-Token');
+  res.set('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
@@ -155,13 +177,21 @@ app.post('/api/messages', writeLimiter, (req, res) => {
 app.get('/api/health', (req, res) => res.json({ ok: true, messages: db.messages.length, quizzes: db.quizzes.length }));
 
 // ---------- API admin ----------
-app.post('/api/admin/login', loginLimiter, (req, res) => {
-  if (!passwordOk(req.body && req.body.password)) return res.status(401).json({ error: 'Sandi salah. Coba lagi.' });
+app.post('/api/admin/login', loginGuard, (req, res) => {
+  if (!passwordOk(req.body && req.body.password)) {
+    noteFail(req.ip);
+    return res.status(401).json({ error: 'Sandi salah. Coba lagi.' });
+  }
+  loginFails.delete(req.ip);
   res.json({ token: signToken('admin', 12) });
 });
 
-app.post('/api/admin/unlock', requireAdmin, loginLimiter, (req, res) => {
-  if (!passwordOk(req.body && req.body.password)) return res.status(401).json({ error: 'Sandi salah. Coba lagi.' });
+app.post('/api/admin/unlock', requireAdmin, loginGuard, (req, res) => {
+  if (!passwordOk(req.body && req.body.password)) {
+    noteFail(req.ip);
+    return res.status(401).json({ error: 'Sandi salah. Coba lagi.' });
+  }
+  loginFails.delete(req.ip);
   res.json({ historyToken: signToken('history', 12) });
 });
 

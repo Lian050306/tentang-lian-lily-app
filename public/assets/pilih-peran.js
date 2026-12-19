@@ -31,6 +31,9 @@
     try {
       const r = await LL.api('/api/admin/login', { method: 'POST', body: { password: pw } });
       LL.setAdmin(r.token);
+      if (!LL.isAdmin()) {
+        throw new Error('Login berhasil, tetapi browser tidak bisa menyimpannya (localStorage diblokir). Izinkan data situs / jangan pakai mode private.');
+      }
       location.href = ADMIN_HOME;
     } catch (err) {
       pwError.textContent = err.message;
