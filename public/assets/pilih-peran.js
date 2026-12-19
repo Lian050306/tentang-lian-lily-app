@@ -43,4 +43,5 @@
   }
   btnSubmit.addEventListener('click', submit);
   pwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(e); });
+  window.__pilihPeranReady = true;
 })();
