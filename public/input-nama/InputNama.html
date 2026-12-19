@@ -156,7 +156,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </style>
 </head>
 <body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-aurora-cyan/30">
-  <main class="relative min-h-[884px] w-full max-w-md mx-auto flex flex-col justify-between px-page-margin pt-gutter-xl pb-28 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <main class="relative min-h-[600px] w-full max-w-md mx-auto flex flex-col justify-between px-page-margin pt-gutter-xl pb-28 overflow-hidden">
     <!-- Aurora & Grid Background -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-grid-subtle"></div>
     <div aria-hidden="true" class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-aurora-cyan/25 blur-3xl"></div>
@@ -190,7 +190,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="rounded-2xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-cyan/50 p-gutter-xl shadow-xl shadow-aurora-cyan/15 flex flex-col gap-gutter-lg">
         <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-sm w-full">
           <span data-design-text-token="label-md" class="font-headline text-label-md text-dark-on-surface">Nama / Panggilanmu</span>
-          <input id="visitor-name-input" type="text" maxlength="32" placeholder="Contoh: Lian" aria-describedby="name-hint" class="w-full rounded-xl bg-dark-surface-container-low/80 border border-aurora-cyan/40 px-gutter-lg py-gutter-md text-body-lg text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-aurora-cyan focus:ring-2 focus:ring-aurora-cyan/40">
+          <input id="visitor-name-input" type="text" maxlength="32" placeholder="Contoh: Rara, Dimas, atau Kak Nia..." aria-describedby="name-hint" class="w-full rounded-xl bg-dark-surface-container-low/80 border border-aurora-cyan/40 px-gutter-lg py-gutter-md text-body-lg text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-aurora-cyan focus:ring-2 focus:ring-aurora-cyan/40">
           <span id="name-hint" data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">
             Nama wajib diisi dan akan tampil di Riwayat Lian/Lily.
           </span>

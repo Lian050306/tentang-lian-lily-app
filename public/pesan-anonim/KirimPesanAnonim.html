@@ -151,7 +151,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </style>
 </head>
 <body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-aurora-pink/30">
-  <main class="relative min-h-[884px] w-full max-w-md mx-auto flex flex-col px-page-margin pt-gutter-xl pb-28 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <main class="relative min-h-[600px] w-full max-w-md mx-auto flex flex-col px-page-margin pt-gutter-xl pb-28 overflow-hidden">
     <!-- Aurora & Grid Background -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-grid-subtle"></div>
     <div aria-hidden="true" class="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-aurora-pink/25 blur-3xl"></div>
@@ -177,12 +177,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span data-design-text-token="label-md" class="font-headline text-label-md text-dark-on-surface">Untuk Lian/Lily</span>
           <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary font-body text-label-sm">Anonim</span>
         </div>
-
         <label class="flex flex-col gap-gutter-sm">
           <span class="sr-only">Tulis pesan anonim untuk Lian/Lily</span>
           <textarea id="anon-textarea" rows="6" maxlength="350" placeholder="Tulis pesan, curhatan, atau kesanmu tentang Lian/Lily di sini... identitasmu tidak akan pernah terlihat ✨" class="w-full rounded-xl bg-dark-surface-container-low/80 border border-dark-outline-variant p-gutter-lg text-body-lg text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-aurora-pink focus:ring-1 focus:ring-aurora-pink resize-none"></textarea>
         </label>
-
         <div class="flex items-center justify-between">
           <span id="anon-hint" data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Tanpa nama pengirim</span>
           <span id="char-count" data-design-text-token="mono-md" class="font-mono text-mono-md text-aurora-lavender tabular-nums">0 / 350</span>
@@ -277,6 +275,4 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script src="../assets/app.js"></script>
   <script src="../assets/pesan-anonim.js"></script>
-
-
 </body></html>

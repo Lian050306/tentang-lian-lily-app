@@ -151,7 +151,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </style>
 </head>
 <body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-aurora-violet/30">
-  <main class="relative min-h-[884px] w-full max-w-md mx-auto flex flex-col px-page-margin pt-gutter-xl pb-28 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <main class="relative min-h-[600px] w-full max-w-md mx-auto flex flex-col px-page-margin pt-gutter-xl pb-28 overflow-hidden">
     <!-- Aurora & Grid Background -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-grid-subtle"></div>
     <div aria-hidden="true" class="pointer-events-none absolute -top-20 -left-16 w-72 h-72 rounded-full bg-aurora-violet/25 blur-3xl"></div>
@@ -180,7 +180,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface tabular-nums" id="stat-messages">0</p>
         <span data-design-text-token="label-sm" class="font-body text-label-sm text-aurora-pink" id="stat-today">+0 hari ini</span>
       </article>
-
       <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-cyan/40 p-gutter-lg flex flex-col gap-gutter-sm">
         <div class="flex items-center justify-between">
           <span class="material-symbols-outlined text-title-lg text-aurora-cyan" aria-hidden="true">quiz</span>
@@ -189,7 +188,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface tabular-nums" id="stat-answers">0</p>
         <span data-design-text-token="label-sm" class="font-body text-label-sm text-aurora-cyan" id="stat-per-session">– pertanyaan/sesi</span>
       </article>
-
       <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-2 rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-lavender/40 p-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-md">
           <div class="w-10 h-10 rounded-xl bg-dark-surface-container-high border border-aurora-lavender/40 flex items-center justify-center shrink-0">
@@ -210,7 +208,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-dark-on-surface">Pesan Terbaru</h2>
         <a href="../riwayat/RiwayatInbox.html" data-design-text-token="label-md" class="font-headline text-label-md text-aurora-lavender hover:underline">Buka semua</a>
       </div>
-
       <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-2xl bg-dark-surface-container/70 backdrop-blur-xl border border-dark-outline-variant p-gutter-xl shadow-lg shadow-aurora-violet/15 flex flex-col gap-gutter-sm">
         <header class="flex items-center justify-between gap-gutter-sm">
           <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary font-body text-label-sm" id="latest-badge">Anonim</span>
@@ -275,6 +272,4 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script src="../assets/app.js"></script>
   <script src="../assets/admin.js"></script>
-
-
 </body></html>
