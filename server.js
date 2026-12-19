@@ -1,51 +1,58 @@
 // ============================================================
-//  Tentang Lian/Lily — backend (Node.js + Express)
-//  Jalankan:  npm install  →  npm start  →  buka http://localhost:3000
+//  Tentang Lian/Lily — backend (Node.js + Express + Upstash Redis)
+//  Jalankan lokal:  npm install  →  npm start  →  http://localhost:3000
+//  Deploy Vercel:   butuh UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN
 // ============================================================
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
+const { Redis } = require('@upstash/redis');
 const { BY_ID, MC_QUESTIONS, buildQuizSet } = require('./questions');
 
 const PORT = process.env.PORT || 3000;
-// Sandi admin. Bisa diganti lewat environment variable ADMIN_PASSWORD.
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'liancantik06';
+const IS_VERCEL = !!process.env.VERCEL;
 
-const DATA_DIR = path.join(__dirname, 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
-const SECRET_FILE = path.join(DATA_DIR, '.secret');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+// ---------- Redis (Upstash) ----------
+const useRedis = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+let redis = null;
+if (useRedis) {
+  redis = Redis.fromEnv();
+}
+const DB_KEY = 'lian-lily-db';
 
-// ---------- Penyimpanan (file JSON) ----------
+// ---------- Penyimpanan ----------
 let db = { messages: [], quizzes: [], settings: { historyLock: false } };
-try {
-  const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  db = {
-    messages: Array.isArray(raw.messages) ? raw.messages : [],
-    quizzes: Array.isArray(raw.quizzes) ? raw.quizzes : [],
-    settings: { historyLock: false, ...(raw.settings || {}) },
-  };
-} catch (e) {
-  /* file belum ada — mulai kosong */
-}
-function saveDb() {
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DB_FILE);
-}
-const newId = (p) => p + '_' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
 
-// ---------- Token admin (HMAC, tanpa library tambahan) ----------
-let SECRET = process.env.SESSION_SECRET;
-if (!SECRET) {
+async function loadDb() {
+  if (!useRedis) return; // di lokal tanpa redis, pakai memori saja
   try {
-    SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+    const raw = await redis.get(DB_KEY);
+    if (raw) {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      db = {
+        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+        quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : [],
+        settings: { historyLock: false, ...(parsed.settings || {}) },
+      };
+    }
   } catch (e) {
-    SECRET = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(SECRET_FILE, SECRET);
+    console.error('Gagal load db dari Redis:', e.message);
   }
 }
+
+async function saveDb() {
+  if (!useRedis) return;
+  try {
+    await redis.set(DB_KEY, JSON.stringify(db));
+  } catch (e) {
+    console.error('Gagal simpan db ke Redis:', e.message);
+  }
+}
+
+const newId = (p) => p + '_' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+
+// ---------- Token admin (HMAC) ----------
+let SECRET = process.env.SESSION_SECRET || 'lian-lily-session-secret-' + ADMIN_PASSWORD;
 const hmac = (s) => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
 function signToken(scope, hours) {
   const body = scope + '.' + (Date.now() + hours * 3600 * 1000);
@@ -67,7 +74,7 @@ function passwordOk(input) {
   return crypto.timingSafeEqual(a, b);
 }
 
-// ---------- Rate limit sederhana (di memori) ----------
+// ---------- Rate limit ----------
 function limiter(max, windowMs, message) {
   const hits = new Map();
   return (req, res, next) => {
@@ -80,12 +87,11 @@ function limiter(max, windowMs, message) {
     next();
   };
 }
-// Pembatas login: hanya sandi SALAH yang dihitung (10x per 10 menit). Login berhasil tidak dihitung.
 const loginFails = new Map();
 function loginGuard(req, res, next) {
   const e = loginFails.get(req.ip);
   if (e && e.reset > Date.now() && e.n >= 10) {
-    return res.status(429).json({ error: 'Terlalu banyak sandi salah. Tunggu beberapa menit atau restart server (npm start).' });
+    return res.status(429).json({ error: 'Terlalu banyak sandi salah. Tunggu beberapa menit.' });
   }
   next();
 }
@@ -101,7 +107,7 @@ const writeLimiter = limiter(20, 60 * 1000, 'Pelan-pelan ya, coba lagi sebentar 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '30kb' }));
-// CORS untuk /api (supaya tetap jalan kalau halaman dibuka dari port lain, mis. Live Server)
+
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-History-Token');
@@ -109,9 +115,14 @@ app.use('/api', (req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
-app.use((req, res, next) => {
+
+// Muat db dari Redis di setiap request API
+app.use(async (req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
-  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  if (req.path.startsWith('/api/')) {
+    res.set('Cache-Control', 'no-store');
+    await loadDb();
+  }
   next();
 });
 
@@ -130,16 +141,15 @@ function requireHistory(req, res, next) {
   next();
 }
 
-// ---------- API publik (pengunjung) ----------
+// ---------- API publik ----------
 app.get('/api/quiz', (req, res) => res.json({ questions: buildQuizSet() }));
 
-app.post('/api/quiz/submit', writeLimiter, (req, res) => {
+app.post('/api/quiz/submit', writeLimiter, async (req, res) => {
   const name = String((req.body && req.body.name) || '').trim().slice(0, 32);
   const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
   const given = (req.body && req.body.answers) || {};
   if (!name) return res.status(400).json({ error: 'Nama wajib diisi.' });
 
-  // Pilihan ganda: selalu dinilai penuh (10 soal), dihitung di server.
   const rows = [];
   let score = 0;
   MC_QUESTIONS.forEach((q) => {
@@ -148,7 +158,6 @@ app.post('/api/quiz/submit', writeLimiter, (req, res) => {
     if (ok) score++;
     rows.push({ id: q.id, section: q.section, q: q.text, a: ans, correct: ok, right: q.options[q.correct] });
   });
-  // Esai: hanya disimpan, tidak dinilai.
   ids.forEach((id) => {
     const q = BY_ID.get(id);
     if (!q || q.section === 'A') return;
@@ -159,22 +168,21 @@ app.post('/api/quiz/submit', writeLimiter, (req, res) => {
   const total = MC_QUESTIONS.length;
   const pct = Math.round((score / total) * 100);
   db.quizzes.unshift({ id: newId('qz'), name, score, total, pct, answers: rows, favorite: false, createdAt: new Date().toISOString() });
-  saveDb();
-  console.log(`[kuis baru] ${name} — skor ${pct}% (${score}/${total}) — total ${db.quizzes.length}`);
+  await saveDb();
+  console.log(`[kuis baru] ${name} — skor ${pct}% (${score}/${total})`);
   res.json({ score, total, pct });
 });
 
-app.post('/api/messages', writeLimiter, (req, res) => {
+app.post('/api/messages', writeLimiter, async (req, res) => {
   const text = String((req.body && req.body.text) || '').trim().slice(0, 350);
   if (!text) return res.status(400).json({ error: 'Pesan tidak boleh kosong.' });
-  // Anonim: tidak menyimpan nama, IP, maupun data pengirim.
   db.messages.unshift({ id: newId('msg'), text, favorite: false, createdAt: new Date().toISOString() });
-  saveDb();
-  console.log(`[pesan baru] ${text.length} karakter — total ${db.messages.length}`);
+  await saveDb();
+  console.log(`[pesan baru] ${text.length} karakter`);
   res.json({ ok: true });
 });
 
-app.get('/api/health', (req, res) => res.json({ ok: true, messages: db.messages.length, quizzes: db.quizzes.length }));
+app.get('/api/health', (req, res) => res.json({ ok: true, messages: db.messages.length, quizzes: db.quizzes.length, redis: useRedis }));
 
 // ---------- API admin ----------
 app.post('/api/admin/login', loginGuard, (req, res) => {
@@ -198,9 +206,9 @@ app.post('/api/admin/unlock', requireAdmin, loginGuard, (req, res) => {
 app.get('/api/admin/settings', requireAdmin, (req, res) => {
   res.json({ historyLock: !!db.settings.historyLock, unlocked: historyUnlocked(req) });
 });
-app.put('/api/admin/settings', requireAdmin, (req, res) => {
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   if (req.body && typeof req.body.historyLock === 'boolean') db.settings.historyLock = req.body.historyLock;
-  saveDb();
+  await saveDb();
   res.json({ historyLock: !!db.settings.historyLock });
 });
 
@@ -244,32 +252,39 @@ app.get('/api/admin/quizzes', requireAdmin, requireHistory, (req, res) => res.js
 function collection(kind) {
   return kind === 'messages' ? db.messages : kind === 'quizzes' ? db.quizzes : null;
 }
-app.patch('/api/admin/:kind/:id/favorite', requireAdmin, requireHistory, (req, res) => {
+app.patch('/api/admin/:kind/:id/favorite', requireAdmin, requireHistory, async (req, res) => {
   const list = collection(req.params.kind);
   const item = list && list.find((x) => x.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Tidak ditemukan.' });
   item.favorite = !!(req.body && req.body.favorite);
-  saveDb();
+  await saveDb();
   res.json({ ok: true });
 });
-app.delete('/api/admin/:kind/:id', requireAdmin, requireHistory, (req, res) => {
+app.delete('/api/admin/:kind/:id', requireAdmin, requireHistory, async (req, res) => {
   const list = collection(req.params.kind);
   if (!list) return res.status(404).json({ error: 'Tidak ditemukan.' });
   const i = list.findIndex((x) => x.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Tidak ditemukan.' });
   list.splice(i, 1);
-  saveDb();
+  await saveDb();
   res.json({ ok: true });
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan.' }));
 
-// ---------- Frontend (desain asli) ----------
+// ---------- Frontend ----------
+const path = require('path');
 app.get('/', (req, res) => res.redirect('/splash/Splash.html'));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.listen(PORT, () => {
-  console.log('\n  ✨ Tentang Lian/Lily berjalan di  http://localhost:' + PORT);
-  console.log('  Data tersimpan di: ' + DB_FILE + ' (' + db.messages.length + ' pesan, ' + db.quizzes.length + ' kuis)');
-  console.log('  Sandi admin: ' + (process.env.ADMIN_PASSWORD ? '(dari ADMIN_PASSWORD)' : ADMIN_PASSWORD) + '\n');
-});
+// ---------- Listen lokal saja, export untuk Vercel ----------
+if (!IS_VERCEL) {
+  app.listen(PORT, async () => {
+    await loadDb();
+    console.log('\n  ✨ Tentang Lian/Lily berjalan di  http://localhost:' + PORT);
+    console.log('  Mode penyimpanan: ' + (useRedis ? 'Upstash Redis' : 'Memori (tidak permanen)'));
+    console.log('  Sandi admin: ' + (process.env.ADMIN_PASSWORD ? '(dari ADMIN_PASSWORD)' : ADMIN_PASSWORD) + '\n');
+  });
+}
+
+module.exports = app;
