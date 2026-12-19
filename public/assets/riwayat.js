@@ -1,5 +1,55 @@
 (function () {
-  if (!LL.requireAdmin()) return;
+  // --- Mandiri: tidak butuh LL / app.js ---
+  const LOGIN_PAGE = '../pilih-peran/PilihPeran.html';
+
+  function getLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function getSS(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function setSS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function delLS(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function delSS(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+
+  const token = getLS('lian_token');
+  const role = getLS('lian_role');
+
+  if (role !== 'admin' || !token) {
+    alert('Kamu belum login sebagai admin. Silakan masuk lewat halaman Pilih Peran.');
+    location.replace(LOGIN_PAGE);
+    return;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function fmtTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const ht = getSS('lian_history_token');
+    if (ht) headers['X-History-Token'] = ht;
+
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const err = new Error((data && data.error) || 'Terjadi kesalahan.');
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
 
   let anonList = [];
   let quizList = [];
@@ -25,26 +75,28 @@
   const TAB_ON_KUIS = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-cyan to-aurora-violet text-dark-background shadow-md shadow-aurora-cyan/25 transition-transform duration-state-change';
   const TAB_OFF = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
 
-  function setPinLabel() { pinLabel.textContent = lockOn ? 'Sandi: Aktif' : 'Sandi: Off'; }
+  function setPinLabel() {
+    if (pinLabel) pinLabel.textContent = lockOn ? 'Sandi: Aktif' : 'Sandi: Off';
+  }
 
   function setTab(name) {
     activeTab = name === 'kuis' ? 'kuis' : 'pesan';
-    tabPesan.setAttribute('aria-selected', String(activeTab === 'pesan'));
-    tabKuis.setAttribute('aria-selected', String(activeTab === 'kuis'));
-    tabPesan.className = activeTab === 'pesan' ? TAB_ON_PESAN : TAB_OFF;
-    tabKuis.className = activeTab === 'kuis' ? TAB_ON_KUIS : TAB_OFF;
+    if (tabPesan) tabPesan.setAttribute('aria-selected', String(activeTab === 'pesan'));
+    if (tabKuis) tabKuis.setAttribute('aria-selected', String(activeTab === 'kuis'));
+    if (tabPesan) tabPesan.className = activeTab === 'pesan' ? TAB_ON_PESAN : TAB_OFF;
+    if (tabKuis) tabKuis.className = activeTab === 'kuis' ? TAB_ON_KUIS : TAB_OFF;
     try { history.replaceState(null, '', '#' + activeTab); } catch (e) {}
     render();
   }
 
-  async function fetchAll(silent) {
+  async function fetchAll() {
     try {
-      const st = await LL.adminApi('/api/admin/settings');
+      const st = await api('/api/admin/settings');
       lockOn = st.historyLock;
       setPinLabel();
-      const [m, q] = await Promise.all([LL.adminApi('/api/admin/messages'), LL.adminApi('/api/admin/quizzes')]);
+      const [m, q] = await Promise.all([api('/api/admin/messages'), api('/api/admin/quizzes')]);
       const sig = JSON.stringify([m.items, q.items]);
-      lockModal.hidden = true;
+      if (lockModal) lockModal.hidden = true;
       loadError = '';
       if (sig !== lastSig || !loaded) {
         lastSig = sig;
@@ -54,14 +106,21 @@
         render();
       }
     } catch (e) {
+      if (e.status === 401) {
+        delLS('lian_role'); delLS('lian_token');
+        alert('Sesi admin habis atau tidak valid. Silakan login lagi.');
+        location.replace(LOGIN_PAGE);
+        return;
+      }
       if (e.status === 403 && e.data && e.data.locked) {
-        if (lockModal.hidden) {
-          lockError.hidden = true;
-          lockInput.value = '';
+        if (lockModal && lockModal.hidden) {
+          if (lockError) lockError.hidden = true;
+          if (lockInput) { lockInput.value = ''; lockInput.focus(); }
           lockModal.hidden = false;
-          lockInput.focus();
         }
-      } else if (e.status !== 401 && !loaded) {
+        return;
+      }
+      if (!loaded) {
         loadError = e.message;
         render();
       }
@@ -69,34 +128,39 @@
   }
 
   function render() {
-    const query = searchInput.value.trim().toLowerCase();
+    if (!panelList) return;
+    const query = (searchInput && searchInput.value ? searchInput.value.trim().toLowerCase() : '');
     const source = activeTab === 'pesan' ? anonList : quizList;
     const filtered = source.filter((item) =>
-      item.text.toLowerCase().includes(query) || item.badge.toLowerCase().includes(query) || item.detail.toLowerCase().includes(query));
+      (item.text || '').toLowerCase().includes(query) ||
+      (item.badge || '').toLowerCase().includes(query) ||
+      (item.detail || '').toLowerCase().includes(query));
+
     panelList.innerHTML = '';
     if (filtered.length === 0) {
-      emptyState.querySelector('p').textContent = loadError || (query ? 'Tidak ada hasil untuk pencarian itu.' : 'Belum ada yang masuk... tunggu kejutan ✨');
-      emptyState.hidden = false;
+      if (emptyState) {
+        const p = emptyState.querySelector('p');
+        if (p) p.textContent = loadError || (query ? 'Tidak ada hasil untuk pencarian itu.' : 'Belum ada yang masuk... tunggu kejutan ✨');
+        emptyState.hidden = false;
+      }
       return;
     }
-    emptyState.hidden = true;
+    if (emptyState) emptyState.hidden = true;
+
     filtered.forEach((item) => {
       const card = document.createElement('article');
-      card.setAttribute('data-component-id', 'card-action');
-      card.setAttribute('data-component-type', 'card');
-      card.setAttribute('data-component-variant', 'action');
       card.className = 'w-full rounded-xl bg-dark-surface-container/65 backdrop-blur-xl border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-aurora-lavender/60 transition-colors duration-state-change cursor-pointer';
       const favStyle = item.favorite ? 'style="font-variation-settings: \'FILL\' 1;"' : '';
       card.innerHTML = `
         <header class="flex items-center justify-between gap-gutter-sm">
-          <span data-design-text-token="label-sm" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full ${activeTab === 'pesan' ? 'bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary' : 'bg-dark-tertiary-container/40 border border-aurora-cyan/40 text-aurora-cyan'} font-body text-label-sm">${LL.esc(item.badge)}</span>
-          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">${LL.esc(LL.fmtTime(item.createdAt))}</span>
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full ${activeTab === 'pesan' ? 'bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary' : 'bg-dark-tertiary-container/40 border border-aurora-cyan/40 text-aurora-cyan'} font-body text-label-sm">${esc(item.badge)}</span>
+          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">${esc(fmtTime(item.createdAt))}</span>
         </header>
         <div>
-          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty line-clamp-2">${LL.esc(item.text)}</p>
+          <p class="font-body text-body-md text-dark-on-surface text-pretty line-clamp-2">${esc(item.text)}</p>
         </div>
         <footer class="flex items-center justify-between pt-gutter-xs border-t border-dark-outline-variant/50">
-          <span data-design-text-token="label-sm" class="font-body text-label-sm text-aurora-lavender">Ketuk untuk baca penuh</span>
+          <span class="font-body text-label-sm text-aurora-lavender">Ketuk untuk baca penuh</span>
           <div class="flex items-center gap-gutter-sm">
             <button type="button" data-action="fav" aria-label="Simpan ke favorit" class="${item.favorite ? 'text-aurora-peach' : 'text-dark-on-surface-variant'} hover:text-aurora-peach">
               <span class="material-symbols-outlined text-title-lg" ${favStyle} aria-hidden="true">bookmark</span>
@@ -115,68 +179,76 @@
           const act = actionBtn.getAttribute('data-action');
           try {
             if (act === 'fav') {
-              await LL.adminApi(`/api/admin/${kind}/${item.id}/favorite`, { method: 'PATCH', body: { favorite: !item.favorite } });
+              await api(`/api/admin/${kind}/${item.id}/favorite`, { method: 'PATCH', body: { favorite: !item.favorite } });
               item.favorite = !item.favorite;
             } else if (act === 'del') {
               if (!confirm('Hapus item ini secara permanen?')) return;
-              await LL.adminApi(`/api/admin/${kind}/${item.id}`, { method: 'DELETE' });
+              await api(`/api/admin/${kind}/${item.id}`, { method: 'DELETE' });
               if (activeTab === 'pesan') anonList = anonList.filter((x) => x.id !== item.id);
               else quizList = quizList.filter((x) => x.id !== item.id);
             }
-          } catch (err) { /* sudah ditangani adminApi */ }
+          } catch (err) {}
           lastSig = '';
           render();
           return;
         }
-        document.getElementById('detail-badge').textContent = item.badge;
-        document.getElementById('detail-text').textContent = item.detail;
-        document.getElementById('detail-time').textContent = LL.fmtTime(item.createdAt);
-        detailModal.hidden = false;
+        const db = document.getElementById('detail-badge');
+        const dt = document.getElementById('detail-text');
+        const dtime = document.getElementById('detail-time');
+        if (db) db.textContent = item.badge;
+        if (dt) dt.textContent = item.detail;
+        if (dtime) dtime.textContent = fmtTime(item.createdAt);
+        if (detailModal) detailModal.hidden = false;
       });
       panelList.appendChild(card);
     });
   }
 
-  tabPesan.addEventListener('click', () => setTab('pesan'));
-  tabKuis.addEventListener('click', () => setTab('kuis'));
+  if (tabPesan) tabPesan.addEventListener('click', () => setTab('pesan'));
+  if (tabKuis) tabKuis.addEventListener('click', () => setTab('kuis'));
   window.addEventListener('hashchange', () => setTab(location.hash === '#kuis' ? 'kuis' : 'pesan'));
-  searchInput.addEventListener('input', render);
-  document.getElementById('btn-close-detail').addEventListener('click', () => { detailModal.hidden = true; });
-  detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.hidden = true; });
+  if (searchInput) searchInput.addEventListener('input', render);
+  const closeDetail = document.getElementById('btn-close-detail');
+  if (closeDetail) closeDetail.addEventListener('click', () => { if (detailModal) detailModal.hidden = true; });
+  if (detailModal) detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.hidden = true; });
 
-  // Kunci sandi riwayat (opsional)
-  document.getElementById('btn-pin-toggle').addEventListener('click', async () => {
-    try {
-      const r = await LL.adminApi('/api/admin/settings', { method: 'PUT', body: { historyLock: !lockOn } });
-      lockOn = r.historyLock;
-      setPinLabel();
-    } catch (e) {}
-  });
+  const pinToggle = document.getElementById('btn-pin-toggle');
+  if (pinToggle) {
+    pinToggle.addEventListener('click', async () => {
+      try {
+        const r = await api('/api/admin/settings', { method: 'PUT', body: { historyLock: !lockOn } });
+        lockOn = r.historyLock;
+        setPinLabel();
+      } catch (e) {}
+    });
+  }
 
   async function unlock(e) {
     if (e) e.preventDefault();
-    if (!lockInput.value) return;
+    if (!lockInput || !lockInput.value) return;
     try {
-      const r = await LL.adminApi('/api/admin/unlock', { method: 'POST', body: { password: lockInput.value } });
-      try { sessionStorage.setItem('lian_history_token', r.historyToken); } catch (err) {}
-      await fetchAll(false);
+      const r = await api('/api/admin/unlock', { method: 'POST', body: { password: lockInput.value } });
+      setSS('lian_history_token', r.historyToken);
+      await fetchAll();
     } catch (err) {
-      lockError.textContent = err.message;
-      lockError.hidden = false;
-      lockInput.select();
+      if (lockError) {
+        lockError.textContent = err.message;
+        lockError.hidden = false;
+      }
+      if (lockInput) lockInput.select();
     }
   }
-  lockBtn.addEventListener('click', unlock);
-  lockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(e); });
-  document.getElementById('btn-lock-back').addEventListener('click', () => { location.href = '../admin/AdminPemilik.html'; });
+  if (lockBtn) lockBtn.addEventListener('click', unlock);
+  if (lockInput) lockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(e); });
+  const lockBack = document.getElementById('btn-lock-back');
+  if (lockBack) lockBack.addEventListener('click', () => { location.href = '../admin/AdminPemilik.html'; });
 
-  // Pesan baru otomatis muncul (cek ulang tiap 8 detik & saat tab dibuka lagi)
   setInterval(() => {
-    if (document.hidden || !lockModal.hidden || !detailModal.hidden) return;
-    fetchAll(true);
+    if (document.hidden || (lockModal && !lockModal.hidden) || (detailModal && !detailModal.hidden)) return;
+    fetchAll();
   }, 8000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchAll(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchAll(); });
 
   setTab(location.hash === '#kuis' ? 'kuis' : 'pesan');
-  fetchAll(false);
+  fetchAll();
 })();
