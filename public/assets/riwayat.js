@@ -5,6 +5,9 @@
   let quizList = [];
   let activeTab = 'pesan';
   let lockOn = false;
+  let loaded = false;
+  let loadError = '';
+  let lastSig = '';
 
   const panelList = document.getElementById('panel-list');
   const emptyState = document.getElementById('empty-state');
@@ -18,28 +21,49 @@
   const lockBtn = document.getElementById('btn-lock-submit');
   const pinLabel = document.getElementById('pin-status-label');
 
+  const TAB_ON_PESAN = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-lavender to-aurora-pink text-dark-background shadow-md shadow-aurora-pink/25 transition-transform duration-state-change';
+  const TAB_ON_KUIS = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-cyan to-aurora-violet text-dark-background shadow-md shadow-aurora-cyan/25 transition-transform duration-state-change';
+  const TAB_OFF = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
+
   function setPinLabel() { pinLabel.textContent = lockOn ? 'Sandi: Aktif' : 'Sandi: Off'; }
 
-  async function load() {
+  function setTab(name) {
+    activeTab = name === 'kuis' ? 'kuis' : 'pesan';
+    tabPesan.setAttribute('aria-selected', String(activeTab === 'pesan'));
+    tabKuis.setAttribute('aria-selected', String(activeTab === 'kuis'));
+    tabPesan.className = activeTab === 'pesan' ? TAB_ON_PESAN : TAB_OFF;
+    tabKuis.className = activeTab === 'kuis' ? TAB_ON_KUIS : TAB_OFF;
+    try { history.replaceState(null, '', '#' + activeTab); } catch (e) {}
+    render();
+  }
+
+  async function fetchAll(silent) {
     try {
       const st = await LL.adminApi('/api/admin/settings');
       lockOn = st.historyLock;
       setPinLabel();
       const [m, q] = await Promise.all([LL.adminApi('/api/admin/messages'), LL.adminApi('/api/admin/quizzes')]);
-      anonList = m.items;
-      quizList = q.items;
+      const sig = JSON.stringify([m.items, q.items]);
       lockModal.hidden = true;
-      render();
+      loadError = '';
+      if (sig !== lastSig || !loaded) {
+        lastSig = sig;
+        anonList = m.items;
+        quizList = q.items;
+        loaded = true;
+        render();
+      }
     } catch (e) {
       if (e.status === 403 && e.data && e.data.locked) {
-        lockError.hidden = true;
-        lockInput.value = '';
-        lockModal.hidden = false;
-        lockInput.focus();
-      } else if (e.status !== 401) {
-        panelList.innerHTML = '';
-        emptyState.hidden = false;
-        emptyState.querySelector('p').textContent = e.message;
+        if (lockModal.hidden) {
+          lockError.hidden = true;
+          lockInput.value = '';
+          lockModal.hidden = false;
+          lockInput.focus();
+        }
+      } else if (e.status !== 401 && !loaded) {
+        loadError = e.message;
+        render();
       }
     }
   }
@@ -51,7 +75,7 @@
       item.text.toLowerCase().includes(query) || item.badge.toLowerCase().includes(query) || item.detail.toLowerCase().includes(query));
     panelList.innerHTML = '';
     if (filtered.length === 0) {
-      emptyState.querySelector('p').textContent = 'Belum ada yang masuk... tunggu kejutan ✨';
+      emptyState.querySelector('p').textContent = loadError || (query ? 'Tidak ada hasil untuk pencarian itu.' : 'Belum ada yang masuk... tunggu kejutan ✨');
       emptyState.hidden = false;
       return;
     }
@@ -100,6 +124,7 @@
               else quizList = quizList.filter((x) => x.id !== item.id);
             }
           } catch (err) { /* sudah ditangani adminApi */ }
+          lastSig = '';
           render();
           return;
         }
@@ -112,27 +137,14 @@
     });
   }
 
-  tabPesan.addEventListener('click', () => {
-    activeTab = 'pesan';
-    tabPesan.setAttribute('aria-selected', 'true');
-    tabKuis.setAttribute('aria-selected', 'false');
-    tabPesan.className = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-violet to-aurora-pink text-dark-background shadow-md shadow-aurora-pink/25 transition-transform duration-state-change';
-    tabKuis.className = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
-    render();
-  });
-  tabKuis.addEventListener('click', () => {
-    activeTab = 'kuis';
-    tabKuis.setAttribute('aria-selected', 'true');
-    tabPesan.setAttribute('aria-selected', 'false');
-    tabKuis.className = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-cyan to-aurora-violet text-dark-background shadow-md shadow-aurora-cyan/25 transition-transform duration-state-change';
-    tabPesan.className = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
-    render();
-  });
+  tabPesan.addEventListener('click', () => setTab('pesan'));
+  tabKuis.addEventListener('click', () => setTab('kuis'));
+  window.addEventListener('hashchange', () => setTab(location.hash === '#kuis' ? 'kuis' : 'pesan'));
   searchInput.addEventListener('input', render);
   document.getElementById('btn-close-detail').addEventListener('click', () => { detailModal.hidden = true; });
   detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.hidden = true; });
 
-  // Kunci sandi riwayat (opsional): tombol di header = sakelar yang sama dengan di halaman Admin
+  // Kunci sandi riwayat (opsional)
   document.getElementById('btn-pin-toggle').addEventListener('click', async () => {
     try {
       const r = await LL.adminApi('/api/admin/settings', { method: 'PUT', body: { historyLock: !lockOn } });
@@ -141,14 +153,13 @@
     } catch (e) {}
   });
 
-  // Modal buka kunci
   async function unlock(e) {
     if (e) e.preventDefault();
     if (!lockInput.value) return;
     try {
       const r = await LL.adminApi('/api/admin/unlock', { method: 'POST', body: { password: lockInput.value } });
       try { sessionStorage.setItem('lian_history_token', r.historyToken); } catch (err) {}
-      await load();
+      await fetchAll(false);
     } catch (err) {
       lockError.textContent = err.message;
       lockError.hidden = false;
@@ -159,5 +170,13 @@
   lockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(e); });
   document.getElementById('btn-lock-back').addEventListener('click', () => { location.href = '../admin/AdminPemilik.html'; });
 
-  load();
+  // Pesan baru otomatis muncul (cek ulang tiap 8 detik & saat tab dibuka lagi)
+  setInterval(() => {
+    if (document.hidden || !lockModal.hidden || !detailModal.hidden) return;
+    fetchAll(true);
+  }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchAll(true); });
+
+  setTab(location.hash === '#kuis' ? 'kuis' : 'pesan');
+  fetchAll(false);
 })();

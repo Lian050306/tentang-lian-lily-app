@@ -172,23 +172,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     <!-- Stats Grid -->
     <section class="relative z-10 grid grid-cols-2 gap-gutter-md mb-gutter-lg">
-      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-pink/40 p-gutter-lg flex flex-col gap-gutter-sm">
+      <a href="../riwayat/RiwayatInbox.html#pesan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="hover:border-aurora-pink active:scale-95 transition-transform duration-state-change rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-pink/40 p-gutter-lg flex flex-col gap-gutter-sm">
         <div class="flex items-center justify-between">
           <span class="material-symbols-outlined text-title-lg text-aurora-pink" aria-hidden="true">mail</span>
           <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Pesan</span>
         </div>
         <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface tabular-nums" id="stat-messages">0</p>
         <span data-design-text-token="label-sm" class="font-body text-label-sm text-aurora-pink" id="stat-today">+0 hari ini</span>
-      </article>
-      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-cyan/40 p-gutter-lg flex flex-col gap-gutter-sm">
+      </a>
+      <a href="../riwayat/RiwayatInbox.html#kuis" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="hover:border-aurora-cyan active:scale-95 transition-transform duration-state-change rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-cyan/40 p-gutter-lg flex flex-col gap-gutter-sm">
         <div class="flex items-center justify-between">
           <span class="material-symbols-outlined text-title-lg text-aurora-cyan" aria-hidden="true">quiz</span>
           <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Jawaban</span>
         </div>
         <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface tabular-nums" id="stat-answers">0</p>
         <span data-design-text-token="label-sm" class="font-body text-label-sm text-aurora-cyan" id="stat-per-session">– pertanyaan/sesi</span>
-      </article>
-      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-2 rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-lavender/40 p-gutter-lg flex items-center justify-between gap-gutter-md">
+      </a>
+      <a href="../riwayat/RiwayatInbox.html#kuis" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="hover:border-aurora-lavender active:scale-95 transition-transform duration-state-change col-span-2 rounded-xl bg-dark-surface-container/70 backdrop-blur-xl border border-aurora-lavender/40 p-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-md">
           <div class="w-10 h-10 rounded-xl bg-dark-surface-container-high border border-aurora-lavender/40 flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-title-lg text-aurora-lavender" aria-hidden="true">group</span>
@@ -199,7 +199,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
         <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-aurora-lavender tabular-nums" id="stat-visitors">0</p>
-      </article>
+      </a>
     </section>
 
     <!-- Latest Message Preview Card -->
@@ -208,13 +208,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-dark-on-surface">Pesan Terbaru</h2>
         <a href="../riwayat/RiwayatInbox.html" data-design-text-token="label-md" class="font-headline text-label-md text-aurora-lavender hover:underline">Buka semua</a>
       </div>
-      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-2xl bg-dark-surface-container/70 backdrop-blur-xl border border-dark-outline-variant p-gutter-xl shadow-lg shadow-aurora-violet/15 flex flex-col gap-gutter-sm">
+      <a href="../riwayat/RiwayatInbox.html#pesan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="hover:border-aurora-lavender active:scale-95 transition-transform duration-state-change rounded-2xl bg-dark-surface-container/70 backdrop-blur-xl border border-dark-outline-variant p-gutter-xl shadow-lg shadow-aurora-violet/15 flex flex-col gap-gutter-sm">
         <header class="flex items-center justify-between gap-gutter-sm">
           <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary font-body text-label-sm" id="latest-badge">Anonim</span>
           <span data-design-text-token="mono-md" class="font-mono text-mono-md text-aurora-cyan tabular-nums" id="latest-time"></span>
         </header>
         <p id="latest-text" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty">Memuat...</p>
-      </article>
+      </a>
     </section>
 
     <!-- Optional PIN Security Card -->

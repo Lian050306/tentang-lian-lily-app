@@ -137,6 +137,7 @@
       quizDone.hidden = false;
     } catch (e) {
       flash(e.message);
+      alert('Jawaban GAGAL terkirim: ' + e.message);
     } finally {
       sending = false;
       btnNext.style.opacity = '';

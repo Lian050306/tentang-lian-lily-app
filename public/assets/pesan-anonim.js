@@ -42,6 +42,7 @@
       sentView.hidden = false;
     } catch (e) {
       flash(e.message);
+      alert('Pesan GAGAL terkirim: ' + e.message);
     } finally {
       sending = false;
       btnSend.style.opacity = '';
