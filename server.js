@@ -9,13 +9,16 @@ const crypto = require('crypto');
 const { BY_ID, MC_QUESTIONS, buildQuizSet } = require('./questions');
 
 const PORT = process.env.PORT || 3000;
-// Sandi admin. Bisa diganti lewat environment variable ADMIN_PASSWORD.
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'liancantik06';
+const IS_VERCEL = process.env.VERCEL === '1' || !!process.env.VERCEL;
 
-const DATA_DIR = path.join(__dirname, 'data');
+// Di Vercel filesystem read-only kecuali /tmp, jadi kita pakai /tmp
+const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'data') : path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SECRET_FILE = path.join(DATA_DIR, '.secret');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch (e) {}
 
 // ---------- Penyimpanan (file JSON) ----------
 let db = { messages: [], quizzes: [], settings: { historyLock: false } };
@@ -30,9 +33,13 @@ try {
   /* file belum ada — mulai kosong */
 }
 function saveDb() {
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DB_FILE);
+  try {
+    const tmp = DB_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+    fs.renameSync(tmp, DB_FILE);
+  } catch (e) {
+    console.error('Gagal menyimpan db:', e.message);
+  }
 }
 const newId = (p) => p + '_' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
 
@@ -43,7 +50,7 @@ if (!SECRET) {
     SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim();
   } catch (e) {
     SECRET = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(SECRET_FILE, SECRET);
+    try { fs.writeFileSync(SECRET_FILE, SECRET); } catch (e2) {}
   }
 }
 const hmac = (s) => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
@@ -117,7 +124,6 @@ app.post('/api/quiz/submit', writeLimiter, (req, res) => {
   const given = (req.body && req.body.answers) || {};
   if (!name) return res.status(400).json({ error: 'Nama wajib diisi.' });
 
-  // Pilihan ganda: selalu dinilai penuh (10 soal), dihitung di server.
   const rows = [];
   let score = 0;
   MC_QUESTIONS.forEach((q) => {
@@ -126,7 +132,6 @@ app.post('/api/quiz/submit', writeLimiter, (req, res) => {
     if (ok) score++;
     rows.push({ id: q.id, section: q.section, q: q.text, a: ans, correct: ok, right: q.options[q.correct] });
   });
-  // Esai: hanya disimpan, tidak dinilai.
   ids.forEach((id) => {
     const q = BY_ID.get(id);
     if (!q || q.section === 'A') return;
@@ -144,7 +149,6 @@ app.post('/api/quiz/submit', writeLimiter, (req, res) => {
 app.post('/api/messages', writeLimiter, (req, res) => {
   const text = String((req.body && req.body.text) || '').trim().slice(0, 350);
   if (!text) return res.status(400).json({ error: 'Pesan tidak boleh kosong.' });
-  // Anonim: tidak menyimpan nama, IP, maupun data pengirim.
   db.messages.unshift({ id: newId('msg'), text, favorite: false, createdAt: new Date().toISOString() });
   saveDb();
   res.json({ ok: true });
@@ -234,7 +238,12 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak dite
 app.get('/', (req, res) => res.redirect('/splash/Splash.html'));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.listen(PORT, () => {
-  console.log('\n  ✨ Tentang Lian/Lily berjalan di  http://localhost:' + PORT);
-  console.log('  Sandi admin: ' + (process.env.ADMIN_PASSWORD ? '(dari ADMIN_PASSWORD)' : ADMIN_PASSWORD) + '\n');
-});
+// ---------- Listen (lokal saja) + export untuk Vercel ----------
+if (!IS_VERCEL) {
+  app.listen(PORT, () => {
+    console.log('\n  ✨ Tentang Lian/Lily berjalan di  http://localhost:' + PORT);
+    console.log('  Sandi admin: ' + (process.env.ADMIN_PASSWORD ? '(dari ADMIN_PASSWORD)' : ADMIN_PASSWORD) + '\n');
+  });
+}
+
+module.exports = app;
