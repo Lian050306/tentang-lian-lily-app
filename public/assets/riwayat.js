@@ -1,55 +1,5 @@
 (function () {
-  // --- Mandiri: tidak butuh LL / app.js ---
-  const LOGIN_PAGE = '../pilih-peran/PilihPeran.html';
-
-  function getLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function getSS(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-  function setSS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
-  function delLS(k) { try { localStorage.removeItem(k); } catch (e) {} }
-  function delSS(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
-
-  const token = getLS('lian_token');
-  const role = getLS('lian_role');
-
-  if (role !== 'admin' || !token) {
-    alert('Kamu belum login sebagai admin. Silakan masuk lewat halaman Pilih Peran.');
-    location.replace(LOGIN_PAGE);
-    return;
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  function fmtTime(iso) {
-    const d = new Date(iso);
-    if (isNaN(d)) return '';
-    const p = (n) => String(n).padStart(2, '0');
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-
-  async function api(path, opts) {
-    opts = opts || {};
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers.Authorization = 'Bearer ' + token;
-    const ht = getSS('lian_history_token');
-    if (ht) headers['X-History-Token'] = ht;
-
-    const res = await fetch(path, {
-      method: opts.method || 'GET',
-      headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    });
-    let data = null;
-    try { data = await res.json(); } catch (e) {}
-    if (!res.ok) {
-      const err = new Error((data && data.error) || 'Terjadi kesalahan.');
-      err.status = res.status;
-      err.data = data;
-      throw err;
-    }
-    return data;
-  }
+  if (!LL.requireAdmin()) return;
 
   let anonList = [];
   let quizList = [];
@@ -75,9 +25,7 @@
   const TAB_ON_KUIS = 'py-gutter-sm px-gutter-md rounded-full bg-gradient-to-r from-aurora-cyan to-aurora-violet text-dark-background shadow-md shadow-aurora-cyan/25 transition-transform duration-state-change';
   const TAB_OFF = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
 
-  function setPinLabel() {
-    if (pinLabel) pinLabel.textContent = lockOn ? 'Sandi: Aktif' : 'Sandi: Off';
-  }
+  function setPinLabel() { if (pinLabel) pinLabel.textContent = lockOn ? 'Sandi: Aktif' : 'Sandi: Off'; }
 
   function setTab(name) {
     activeTab = name === 'kuis' ? 'kuis' : 'pesan';
@@ -91,10 +39,10 @@
 
   async function fetchAll() {
     try {
-      const st = await api('/api/admin/settings');
+      const st = await LL.adminApi('/api/admin/settings');
       lockOn = st.historyLock;
       setPinLabel();
-      const [m, q] = await Promise.all([api('/api/admin/messages'), api('/api/admin/quizzes')]);
+      const [m, q] = await Promise.all([LL.adminApi('/api/admin/messages'), LL.adminApi('/api/admin/quizzes')]);
       const sig = JSON.stringify([m.items, q.items]);
       if (lockModal) lockModal.hidden = true;
       loadError = '';
@@ -106,21 +54,13 @@
         render();
       }
     } catch (e) {
-      if (e.status === 401) {
-        delLS('lian_role'); delLS('lian_token');
-        alert('Sesi admin habis atau tidak valid. Silakan login lagi.');
-        location.replace(LOGIN_PAGE);
-        return;
-      }
       if (e.status === 403 && e.data && e.data.locked) {
         if (lockModal && lockModal.hidden) {
           if (lockError) lockError.hidden = true;
           if (lockInput) { lockInput.value = ''; lockInput.focus(); }
           lockModal.hidden = false;
         }
-        return;
-      }
-      if (!loaded) {
+      } else if (e.status !== 401 && !loaded) {
         loadError = e.message;
         render();
       }
@@ -153,11 +93,11 @@
       const favStyle = item.favorite ? 'style="font-variation-settings: \'FILL\' 1;"' : '';
       card.innerHTML = `
         <header class="flex items-center justify-between gap-gutter-sm">
-          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full ${activeTab === 'pesan' ? 'bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary' : 'bg-dark-tertiary-container/40 border border-aurora-cyan/40 text-aurora-cyan'} font-body text-label-sm">${esc(item.badge)}</span>
-          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">${esc(fmtTime(item.createdAt))}</span>
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full ${activeTab === 'pesan' ? 'bg-dark-secondary-container/40 border border-aurora-pink/40 text-dark-secondary' : 'bg-dark-tertiary-container/40 border border-aurora-cyan/40 text-aurora-cyan'} font-body text-label-sm">${LL.esc(item.badge)}</span>
+          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">${LL.esc(LL.fmtTime(item.createdAt))}</span>
         </header>
         <div>
-          <p class="font-body text-body-md text-dark-on-surface text-pretty line-clamp-2">${esc(item.text)}</p>
+          <p class="font-body text-body-md text-dark-on-surface text-pretty line-clamp-2">${LL.esc(item.text)}</p>
         </div>
         <footer class="flex items-center justify-between pt-gutter-xs border-t border-dark-outline-variant/50">
           <span class="font-body text-label-sm text-aurora-lavender">Ketuk untuk baca penuh</span>
@@ -179,11 +119,11 @@
           const act = actionBtn.getAttribute('data-action');
           try {
             if (act === 'fav') {
-              await api(`/api/admin/${kind}/${item.id}/favorite`, { method: 'PATCH', body: { favorite: !item.favorite } });
+              await LL.adminApi(`/api/admin/${kind}/${item.id}/favorite`, { method: 'PATCH', body: { favorite: !item.favorite } });
               item.favorite = !item.favorite;
             } else if (act === 'del') {
               if (!confirm('Hapus item ini secara permanen?')) return;
-              await api(`/api/admin/${kind}/${item.id}`, { method: 'DELETE' });
+              await LL.adminApi(`/api/admin/${kind}/${item.id}`, { method: 'DELETE' });
               if (activeTab === 'pesan') anonList = anonList.filter((x) => x.id !== item.id);
               else quizList = quizList.filter((x) => x.id !== item.id);
             }
@@ -197,7 +137,7 @@
         const dtime = document.getElementById('detail-time');
         if (db) db.textContent = item.badge;
         if (dt) dt.textContent = item.detail;
-        if (dtime) dtime.textContent = fmtTime(item.createdAt);
+        if (dtime) dtime.textContent = LL.fmtTime(item.createdAt);
         if (detailModal) detailModal.hidden = false;
       });
       panelList.appendChild(card);
@@ -216,7 +156,7 @@
   if (pinToggle) {
     pinToggle.addEventListener('click', async () => {
       try {
-        const r = await api('/api/admin/settings', { method: 'PUT', body: { historyLock: !lockOn } });
+        const r = await LL.adminApi('/api/admin/settings', { method: 'PUT', body: { historyLock: !lockOn } });
         lockOn = r.historyLock;
         setPinLabel();
       } catch (e) {}
@@ -227,14 +167,11 @@
     if (e) e.preventDefault();
     if (!lockInput || !lockInput.value) return;
     try {
-      const r = await api('/api/admin/unlock', { method: 'POST', body: { password: lockInput.value } });
-      setSS('lian_history_token', r.historyToken);
+      const r = await LL.adminApi('/api/admin/unlock', { method: 'POST', body: { password: lockInput.value } });
+      try { sessionStorage.setItem('lian_history_token', r.historyToken); } catch (err) {}
       await fetchAll();
     } catch (err) {
-      if (lockError) {
-        lockError.textContent = err.message;
-        lockError.hidden = false;
-      }
+      if (lockError) { lockError.textContent = err.message; lockError.hidden = false; }
       if (lockInput) lockInput.select();
     }
   }
